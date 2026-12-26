@@ -271,16 +271,16 @@ def triangulate_all_meshes(meshes):
         o.data.update()
 
 
-XIANJIAN_BAKIN_SHADER_NAME = "xianjian_stylized_pbr"
-XIANJIAN_BAKIN_SHADER_GUID = "a8f4e29c71b34d659e20c4f81b73d5a1"
+AWEN_BAKIN_SHADER_NAME = "Awen_stylized_pbr"
+AWEN_BAKIN_SHADER_GUID = "a8f4e29c71b34d659e20c4f81b73d5a1"
 
 
 def write_bakin_def(
     export_dir: Path,
     out_name: str,
     mat_specs: list,
-    shader_name: str = XIANJIAN_BAKIN_SHADER_NAME,
-    shader_guid: str = XIANJIAN_BAKIN_SHADER_GUID,
+    shader_name: str = AWEN_BAKIN_SHADER_NAME,
+    shader_guid: str = AWEN_BAKIN_SHADER_GUID,
 ):
     """
     严格按 RPG Developer Bakin 官方 .def 语法生成伴随材质定义文件，

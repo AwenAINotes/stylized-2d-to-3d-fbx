@@ -31,7 +31,7 @@ description: >-
   - 共享 PBR 贴图生成器：[prepare_freestylized_textures.py](./scripts/prepare_freestylized_textures.py)
   - Blender 建模/UV/FBX/Bakin `.def` 工具库：[blender_pbr_fbx_kit.py](./scripts/blender_pbr_fbx_kit.py)
   - 空白场景回导与对比质检脚本：[verify_fbx_qc.py](./scripts/verify_fbx_qc.py)
-  - RPG Developer Bakin 定制仙侠风格化 PBR 着色器：[xianjian_stylized_pbr.cg](./resources/bakin_shader/xianjian_stylized_pbr.cg) + [xianjian_stylized_pbr.txt](./resources/bakin_shader/xianjian_stylized_pbr.txt)（GUID：`A8F4E29C71B34D659E20C4F81B73D5A1`）
+  - RPG Developer Bakin 定制仙侠风格化 PBR 着色器：[Awen_stylized_pbr.cg](./resources/bakin_shader/Awen_stylized_pbr.cg) + [Awen_stylized_pbr.txt](./resources/bakin_shader/Awen_stylized_pbr.txt)（GUID：`A8F4E29C71B34D659E20C4F81B73D5A1`）
 
 ---
 

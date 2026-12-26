@@ -60,7 +60,7 @@ flowchart LR
 - **深度适配 RPG Developer Bakin**：
   - 自动输出无损 PNG 三件套（`_albedo.png`、`_normal.png` 以及按 `R=自发光 / G=粗糙度 / B=金属度 / A=高光` 打包的四通道 `_mask.png`），并内置实时引擎户外 sRGB 明度抬升校准，防止老木与青石在实时日光下发死黑。
   - 自动三角化、开启切线空间（`use_tspace=True`），并按官方 Unix LF 字节格式生成伴随 `.def` 材质定义文件。
-  - 附带定制手绘风格化 PBR 着色器（[`xianjian_stylized_pbr.cg`](./resources/bakin_shader/xianjian_stylized_pbr.cg)）：支持柔光包裹漫反射、冷暖阴影不死黑、天空地面半球补光与柔和边缘轮廓光。
+  - 附带定制手绘风格化 PBR 着色器（[`Awen_stylized_pbr.cg`](./resources/bakin_shader/Awen_stylized_pbr.cg)）：支持柔光包裹漫反射、冷暖阴影不死黑、天空地面半球补光与柔和边缘轮廓光。
 - **自动化闭环质检**：每个导出后的 `.fbx` 都会在彻底空白的 Blender 场景中重导校验外链贴图是否完整，自动影棚渲染并拼合总览表与 2D-vs-3D 对比图。
 
 ---
@@ -93,8 +93,8 @@ stylized-2d-to-3d-fbx/
 │   └── modeling_and_qc_pitfalls.md           # 实战沉淀的建模、UV、Bakin .def 与质检避坑手册
 ├── resources/
 │   └── bakin_shader/
-│       ├── xianjian_stylized_pbr.cg          # RPG Developer Bakin 定制风格化 PBR 着色器
-│       └── xianjian_stylized_pbr.txt         # 多语言着色器参数标签（中/日/英）
+│       ├── Awen_stylized_pbr.cg          # RPG Developer Bakin 定制风格化 PBR 着色器
+│       └── Awen_stylized_pbr.txt         # 多语言着色器参数标签（中/日/英）
 └── assets/                                   # 2D vs 3D 实测效果展示图
 ```
 
@@ -166,7 +166,7 @@ python scripts/verify_fbx_qc.py --stitch-only \
 
 ## RPG Developer Bakin 定制着色器使用说明
 
-将 [`resources/bakin_shader/`](./resources/bakin_shader/) 目录下的 `xianjian_stylized_pbr.cg` 与 `xianjian_stylized_pbr.txt` 复制到你的 RPG Developer Bakin 着色器目录中。使用 `target="bakin"` 及 `write_bakin_def()` 导出的资产，在导入 Bakin 时会自动绑定该着色器（GUID：`a8f4e29c71b34d659e20c4f81b73d5a1`）以及反照率、法线和四通道遮罩贴图。
+将 [`resources/bakin_shader/`](./resources/bakin_shader/) 目录下的 `Awen_stylized_pbr.cg` 与 `Awen_stylized_pbr.txt` 复制到你的 RPG Developer Bakin 着色器目录中。使用 `target="bakin"` 及 `write_bakin_def()` 导出的资产，在导入 Bakin 时会自动绑定该着色器（GUID：`a8f4e29c71b34d659e20c4f81b73d5a1`）以及反照率、法线和四通道遮罩贴图。
 
 ---
 

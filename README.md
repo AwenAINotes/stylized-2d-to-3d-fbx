@@ -60,7 +60,7 @@ flowchart LR
 - **First-Class RPG Developer Bakin Support**:
   - Automatically generates lossless PNG sets (`_albedo.png`, `_normal.png`, 4-channel RGBA `_mask.png`: `R=Emissive, G=Roughness, B=Metallic, A=Specular`) with real-time sRGB albedo lift calibration so dark stylized wood never turns pitch black in daylight.
   - Exports triangulated FBX with tangent space (`use_tspace=True`) and Unix-LF `.def` companion files.
-  - Includes a custom stylized PBR surface shader ([`xianjian_stylized_pbr.cg`](./resources/bakin_shader/xianjian_stylized_pbr.cg)) featuring wrapped soft diffuse, cool/warm shadow tint, hemisphere sky/ground fill, and subtle Fresnel rim light.
+  - Includes a custom stylized PBR surface shader ([`Awen_stylized_pbr.cg`](./resources/bakin_shader/Awen_stylized_pbr.cg)) featuring wrapped soft diffuse, cool/warm shadow tint, hemisphere sky/ground fill, and subtle Fresnel rim light.
 - **Closed-Loop Automated QC**: Every exported `.fbx` is re-imported into a completely blank Blender scene to verify `missing_textures == 0`, rendered in a calibrated studio setup, and stitched into 2D-vs-3D side-by-side sheets.
 
 ---
@@ -93,8 +93,8 @@ stylized-2d-to-3d-fbx/
 │   └── modeling_and_qc_pitfalls.md           # Hard-won modeling, UV, Bakin .def & QC pitfalls
 ├── resources/
 │   └── bakin_shader/
-│       ├── xianjian_stylized_pbr.cg          # Custom RPG Developer Bakin stylized PBR shader
-│       └── xianjian_stylized_pbr.txt         # Multilingual shader parameter labels (EN/JA/ZH)
+│       ├── Awen_stylized_pbr.cg          # Custom RPG Developer Bakin stylized PBR shader
+│       └── Awen_stylized_pbr.txt         # Multilingual shader parameter labels (EN/JA/ZH)
 └── assets/                                   # Showcase comparison renders
 ```
 
@@ -166,7 +166,7 @@ python scripts/verify_fbx_qc.py --stitch-only \
 
 ## RPG Developer Bakin Custom Shader
 
-Copy both files in [`resources/bakin_shader/`](./resources/bakin_shader/) (`xianjian_stylized_pbr.cg` and `xianjian_stylized_pbr.txt`) into your RPG Developer Bakin shader directory. Assets exported with `target="bakin"` and `write_bakin_def()` automatically bind the shader GUID (`a8f4e29c71b34d659e20c4f81b73d5a1`) along with `AMap`, `NMap`, and `RMMap` upon FBX import.
+Copy both files in [`resources/bakin_shader/`](./resources/bakin_shader/) (`Awen_stylized_pbr.cg` and `Awen_stylized_pbr.txt`) into your RPG Developer Bakin shader directory. Assets exported with `target="bakin"` and `write_bakin_def()` automatically bind the shader GUID (`a8f4e29c71b34d659e20c4f81b73d5a1`) along with `AMap`, `NMap`, and `RMMap` upon FBX import.
 
 ---
 
