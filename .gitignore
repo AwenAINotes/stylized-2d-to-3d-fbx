@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Blender & 3D Exports
+*.blend1
+*.blend2
+freestylized_packs/
+output/
+qc_renders/
+textures/
+*.hdr
+*.exr
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

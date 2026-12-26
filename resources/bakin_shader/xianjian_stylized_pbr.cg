@@ -1,0 +1,144 @@
+//_VERSION(3)
+
+//_GUID(A8F4E29C71B34D659E20C4F81B73D5A1)
+
+//_SHADER_TYPE(surface)
+
+//_VIN(position)
+//_VIN(texCoord0)
+//_VIN(normal)
+//_VIN(tangent)
+//_VIN(color)
+
+//_VOUT(texCoord0)
+//_VOUT(normal)
+//_VOUT(tangent)
+//_VOUT(binormal)
+//_VOUT(color)
+
+//_DECL_TEXTURE_2D( AMap );//default:white srgb:true
+//_DECL_TEXTURE_2D( NMap );//default:normal
+//_DECL_TEXTURE_2D( RMMap );//default:white
+//_DECL_COLOR3(color);//default:1,1,1
+//_DECL_FLOAT(albedoGain);//default:1.15 minimum:0.5 maximum:2.5
+//_DECL_FLOAT(saturation);//default:1.08 minimum:0.0 maximum:2.0
+//_DECL_FLOAT(normalscl);//default:1.0 minimum:0.0 maximum:2.0
+//_DECL_FLOAT(roughness);//default:1.0 minimum:0.0 maximum:1.0
+//_DECL_FLOAT(metallic);//default:1.0 minimum:0.0 maximum:1.0
+//_DECL_FLOAT(specular);//default:1.0 minimum:0.0 maximum:2.0
+//_DECL_FLOAT(wrapLight);//default:0.48 minimum:0.0 maximum:1.0
+//_DECL_FLOAT(shadowStrength);//default:0.42 minimum:0.0 maximum:1.0
+//_DECL_COLOR3(shadowTint);//default:0.46,0.52,0.64
+//_DECL_FLOAT(hemiStrength);//default:0.32 minimum:0.0 maximum:1.0
+//_DECL_COLOR3(skyColor);//default:0.78,0.88,1.0
+//_DECL_COLOR3(groundColor);//default:0.56,0.50,0.40
+//_DECL_FLOAT(rimStrength);//default:0.18 minimum:0.0 maximum:1.0
+//_DECL_FLOAT(rimPower);//default:3.8 minimum:1.0 maximum:10.0
+//_DECL_COLOR3(rimColor);//default:1.0,0.95,0.86
+//_DECL_COLOR3(emissive_color);//default:1,1,1
+//_DECL_FLOAT(emissive_strength);//default:0.0 minimum:0.0 maximum:5.0
+
+#ifdef FLAG_FP
+
+#ifdef _MAIN_PASS_COMPILE
+PBRMaterialResult usermain(FragmentInStruct fin)
+{
+	vec3 worldPos = CalcWorldPosition(fin.position.xyz);
+	vec2 uv = fin.texCoord0.xy;
+
+	// 1. 反照率采样 + 风格化亮度增益与饱和度微调
+	vec4 t = SAMPLING2D( AMap, uv );
+	vec3 baseCol = t.xyz * fin.color.xyz * UVAL(color);
+	float luma = dot(baseCol, vec3(0.299, 0.587, 0.114));
+	baseCol = max(vec3(0.0, 0.0, 0.0), lerp(vec3(luma, luma, luma), baseCol, UVAL(saturation))) * UVAL(albedoGain);
+
+	// 2. 切线空间法线安全解包（同时兼容 OpenGL 与 DX12，避免 z 分量 NaN）
+	vec4 nt = SAMPLING2D( NMap, uv );
+	vec2 nxy = nt.xy * 2.0 - vec2(1.0, 1.0);
+	float nz = sqrt(max(0.0, 1.0 - dot(nxy, nxy)));
+	vec3 n = normalize(nxy.y * fin.binormal * UVAL(normalscl) + nxy.x * fin.tangent.xyz * UVAL(normalscl) + nz * fin.normal);
+
+	// 3. Bakin 四通道遮罩贴图：R=自发光, G=粗糙度, B=金属度, A=高光强度
+	vec4 rmt = SAMPLING2D( RMMap, uv );
+	float rough = saturate(rmt.g * UVAL(roughness));
+	float metal = saturate(rmt.b * UVAL(metallic));
+	float specMask = saturate(rmt.a * UVAL(specular));
+	vec3 emi = UVAL(emissive_color) * rmt.r * UVAL(emissive_strength);
+
+	// 4. 视线、太阳方向与级联阴影衰减
+	vec3 V = normalize(SCNVAL(eyePosition) - worldPos);
+	vec3 L = normalize(SCNVAL(directionalLightDir));
+	float NdotV = saturate(dot(n, V));
+	float shadowAtt = saturate(directionalLightAttenuation(worldPos));
+
+	// 5. 仙侠风格化柔光包裹漫反射 + 冷暖手绘阴影（绝不背光死黑！）
+	vec3 sunCol = SCNVAL(directionalLightColor) / PI;
+	float wrap = UVAL(wrapLight);
+	float wrapNdotL = saturate((dot(n, L) + wrap) / (1.0 + wrap));
+	float litTerm = wrapNdotL * lerp(1.0 - UVAL(shadowStrength), 1.0, shadowAtt);
+	vec3 shadowCol = pow(max(vec3(0.0001, 0.0001, 0.0001), saturate(UVAL(shadowTint))), vec3(2.2, 2.2, 2.2));
+	vec3 directDiff = sunCol * lerp(shadowCol, vec3(1.0, 1.0, 1.0), litTerm);
+
+	// 6. 天空-地面冷暖半球补光（随场景昼夜主光强自适应，夜晚不发亮）
+	vec3 skyLin = pow(max(vec3(0.0001, 0.0001, 0.0001), saturate(UVAL(skyColor))), vec3(2.2, 2.2, 2.2));
+	vec3 gndLin = pow(max(vec3(0.0001, 0.0001, 0.0001), saturate(UVAL(groundColor))), vec3(2.2, 2.2, 2.2));
+	float upFac = n.y * 0.5 + 0.5;
+	float sunPeak = max(sunCol.x, max(sunCol.y, sunCol.z));
+	float ambPeak = max(SCNVAL(ambientLightColor).x, max(SCNVAL(ambientLightColor).y, SCNVAL(ambientLightColor).z));
+	float sceneBright = max(sunPeak, ambPeak);
+	vec3 hemiFill = lerp(gndLin, skyLin, upFac) * UVAL(hemiStrength) * max(sceneBright, 0.08);
+	vec3 iblDiff = GetIBL(n, SCNVAL(IBLMipIndex)) * SCNVAL(IBLIntensity);
+	vec3 totalDiff = directDiff + SCNVAL(ambientLightColor) * 0.65 + hemiFill + iblDiff;
+
+	// 7. 受 Mask 精准控制的物理高光与环境反射（木石哑光不发塑料，釉陶/金属温润反光）
+	float F0 = 0.06;
+	vec4 specCore = LightingCoreNew(n, L, V, rough, F0, metal, baseCol);
+	vec3 directSpec = SCNVAL(directionalLightColor) * specCore.yzw * shadowAtt;
+	vec2 brdfLut = SAMPLING2D(iblBrdfLut, vec2(NdotV, rough)).xy;
+	float fresnelV = F0 * brdfLut.x + brdfLut.y;
+	vec3 fresnel = lerp(vec3(fresnelV, fresnelV, fresnelV), baseCol, metal);
+	vec3 envSpec = GetReflectionImg(worldPos, n, saturate(rough * 2.0) * SCNVAL(reflectionMipCount)) * SCNVAL(reflectionIntensity) * fresnel;
+	vec3 totalSpec = (directSpec + envSpec) * lerp(specMask, 1.0, metal);
+
+	// 8. 局部点光/聚光灯（火把、灯笼等实时动态光与投影）
+	vec3 localDiff = vec3(0.0, 0.0, 0.0);
+	vec3 localSpec = vec3(0.0, 0.0, 0.0);
+	for (int i = 0; i < getLocalLightCount(); i++)
+	{
+		float att = localLightAttenuation(i, worldPos, n);
+		if (att > 0.001)
+		{
+			vec3 lDir = normalize(getLocalLightPosition(i) - worldPos);
+			vec3 lCol = getLocalLightColor(i) * att;
+			float lWrap = saturate((dot(n, lDir) + wrap) / (1.0 + wrap));
+			localDiff += (lCol / PI) * lWrap;
+			vec4 lCore = LightingCoreNew(n, lDir, V, rough, F0, metal, baseCol);
+			localSpec += lCol * lCore.yzw * lerp(specMask, 1.0, metal);
+		}
+	}
+
+	// 9. 风格化柔和边缘轮廓光（突出瓦檐、木柱、石井的立体剪影）
+	float rimBase = pow(max(0.0001, saturate(1.0 - NdotV)), UVAL(rimPower));
+	float rimMask = (0.35 + 0.65 * upFac) * lerp(0.35, 1.0, litTerm);
+	vec3 rimLin = pow(max(vec3(0.0001, 0.0001, 0.0001), saturate(UVAL(rimColor))), vec3(2.2, 2.2, 2.2));
+	vec3 rimTerm = rimLin * (rimBase * rimMask * UVAL(rimStrength)) * sceneBright * lerp(0.45, 1.0, 1.0 - rough * 0.5);
+
+	// 10. 最终合成（沿用 Bakin 官方 toon.cg 管线写法：完整保留内置雾效、SSAO、阴影投射与描边）
+	vec3 diffuseWeight = baseCol * pow(max(0.0001, saturate(1.0 - metal)), 1.8);
+	vec3 finalCol = diffuseWeight * (totalDiff + localDiff) + totalSpec + localSpec + rimTerm + emi;
+
+	PBRMaterialResult fout;
+	fout.baseColor = vec3(0.0, 0.0, 0.0);
+	fout.normal = n;
+	fout.emissiveColor = finalCol;
+	fout.roughness = rough;
+	fout.metallic = 0.0;
+	fout.specular = 0.0;
+	fout.opacity = 1.0;
+	fout.sssColor = vec4(0.0, 0.0, 0.0, 0.0);
+	fout.worldPosition = worldPos;
+	return fout;
+}
+#endif
+
+#endif//FLAG_FP
