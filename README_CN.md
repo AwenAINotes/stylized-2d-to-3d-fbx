@@ -37,6 +37,13 @@
 
 ---
 
+## 外部报道与独立实测
+
+- **[Gogashare](https://gogashare.com/en/news/stylized-2d-to-3d-fbx-local-skill-20261226/)** 实测了贴图生成、FBX 导出与空白场景重导流程：单个木箱导出仅 `22,764 bytes`，外链贴图缺失数为 `0`。
+- **[GameSlash](https://gameslash.app/en/item/build-a-3d-house-from-2d-art-in-blender-and-check-the-fbx-for-missing-textures-5bf6cdf1)** 在 Blender 4.3.2 下独立验证了外链贴图缺失检测机制（贴图完整时缺失 `0`，移走一张贴图后准确检出缺失 `1`）。
+
+---
+
 ## 为什么打造这套管线？
 
 现有的开源图生 3D 模型（如 Hunyuan3D / TripoSR）在处理硬表面建筑与结构道具时，经常产出融化泥塑网格、糊面贴图、杂乱拓扑，且消耗云端算力。
