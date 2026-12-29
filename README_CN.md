@@ -65,6 +65,48 @@ flowchart LR
 
 ---
 
+## v0.2 架构演进：4-Agent 工作流与 Grok 集成
+
+`v0.1.0` 已交付上述本地单 Agent 技能与完整 Blender/Python 执行工具箱。在正在推进的 `v0.2` 中，我们将整条管线拆分为围绕单一不可变 [`asset_spec.json`](./examples/asset_spec.example.json)（[JSON Schema 契约](./schemas/asset_spec.schema.json)）协作的 **4-Agent 工作流**：
+
+```mermaid
+flowchart LR
+    C["2D 游戏原画"] --> A1["1. Breakdown Agent<br/>结构与规格拆解"]
+    A1 -- "单次写入" --> S[("不可变 asset_spec.json")]
+    S -- "只读消费" --> A2["2. Texture Agent<br/>prepare_freestylized_textures.py"]
+    S -- "只读消费" --> A3["3. Script Agent<br/>blender_pbr_fbx_kit.py"]
+    A2 --> A3
+    A3 --> A4["4. Executor / QC Agent<br/>verify_fbx_qc.py"]
+    S -- "只读消费" --> A4
+    A4 -- "质检不通过 (retry ≤ max_retries)" --> A3
+    A4 -- "质检通过 (missing_textures=0)" --> OUT["可直接进引擎的 FBX 资产"]
+```
+
+| Agent 角色 | 核心职责 | `asset_spec.json` 权限 | 对应仓库模块与产物 |
+| :--- | :--- | :--- | :--- |
+| **1. Breakdown Agent** | 审视 2D 原画，确定米制尺寸、模块化部件、材质 Key 与 QC 阈值。 | **单次写入** | [`examples/asset_spec.example.json`](./examples/asset_spec.example.json)、[`schemas/asset_spec.schema.json`](./schemas/asset_spec.schema.json) |
+| **2. Texture Agent** | 按调色盘生成共享外链 2K PBR 或 Bakin 四通道 RGBA 遮罩贴图集。 | **只读** | [`scripts/prepare_freestylized_textures.py`](./scripts/prepare_freestylized_textures.py)、[`examples/sample_palette.json`](./examples/sample_palette.json) |
+| **3. Script Agent** | 编写 Blender 硬表面程序化建模脚本、世界米制盒投影 UV、外链 FBX 导出与 Bakin `.def`。 | **只读** | [`scripts/blender_pbr_fbx_kit.py`](./scripts/blender_pbr_fbx_kit.py)、[`resources/bakin_shader/`](./resources/bakin_shader/) |
+| **4. Executor / QC Agent** | 后台运行导出、空白场景重导校验 `missing_textures == 0`、影棚渲染并将缺陷打回 Script Agent 迭代。 | **只读** | [`scripts/verify_fbx_qc.py`](./scripts/verify_fbx_qc.py) |
+
+### Grok 如何驱动 v0.2
+
+- **Grok Bot**：串联并调度 4 个 Agent 的工作流交接、状态校验与失败重试闭环。
+- **Grok Build**：加速 `bpy` 程序化建模原语、引擎导出模块与自动化质检规则的快速迭代。
+- **Grok API**：驱动 2D 原画视觉拆解生成通过 Schema 校验的 `asset_spec.json`、自动化 2D-vs-3D 质检反馈与批量资产生成实验。
+
+所有架构演进笔记、实战踩坑与可复现工作流均持续公开发布在 [@AwenAINotes](https://x.com/AwenAINotes)，供更多独立游戏开发者参考。
+
+### 开发路线图 (Roadmap)
+
+- [x] **v0.1.0** — 100% 本地离线硬表面管线（`prepare_freestylized_textures.py`、`blender_pbr_fbx_kit.py`、`verify_fbx_qc.py`、Bakin `.def` 与定制 `.cg` 着色器、2D/3D 实测展示）
+- [x] **v0.2-alpha** — 4-Agent 工作流架构设计、不可变 [`asset_spec.example.json`](./examples/asset_spec.example.json) 与 [`asset_spec.schema.json`](./schemas/asset_spec.schema.json) 契约
+- [ ] **v0.2** — 支持 Schema 校验的 Breakdown / Texture / Script / Executor-QC 独立执行器
+- [ ] **v0.2** — 接入 Grok Bot 编排与 Grok API 自动拆解及闭环 QC 反馈
+- [ ] **v0.2** — 端到端可复现样例资产与面向独立游戏开发者的公开工作流笔记
+
+---
+
 ## 支持的游戏引擎
 
 | 目标模式 | 适配引擎 | 输出贴图规范 | 附加能力 |
@@ -83,7 +125,10 @@ stylized-2d-to-3d-fbx/
 ├── README_CN.md                              # 简体中文文档
 ├── requirements.txt                          # 系统 Python 依赖（Pillow、NumPy）
 ├── examples/
-│   └── sample_palette.json                   # 经实战验收的风格化村落配色 JSON 示例
+│   ├── sample_palette.json                   # 经实战验收的风格化村落配色 JSON 示例
+│   └── asset_spec.example.json               # 不可变 4-Agent asset_spec.json 示例规范
+├── schemas/
+│   └── asset_spec.schema.json                # asset_spec.json 的 JSON Schema 校验契约
 ├── scripts/
 │   ├── prepare_freestylized_textures.py      # 共享 PBR / Bakin 四通道 Mask 贴图生成器
 │   ├── blender_pbr_fbx_kit.py                # Blender 4.2 建模、世界 UV、FBX 与 Bakin .def 工具箱
@@ -93,8 +138,8 @@ stylized-2d-to-3d-fbx/
 │   └── modeling_and_qc_pitfalls.md           # 实战沉淀的建模、UV、Bakin .def 与质检避坑手册
 ├── resources/
 │   └── bakin_shader/
-│       ├── Awen_stylized_pbr.cg          # RPG Developer Bakin 定制风格化 PBR 着色器
-│       └── Awen_stylized_pbr.txt         # 多语言着色器参数标签（中/日/英）
+│       ├── Awen_stylized_pbr.cg              # RPG Developer Bakin 定制风格化 PBR 着色器
+│       └── Awen_stylized_pbr.txt             # 多语言着色器参数标签（中/日/英）
 └── assets/                                   # 2D vs 3D 实测效果展示图
 ```
 
