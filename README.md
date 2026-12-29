@@ -65,6 +65,48 @@ flowchart LR
 
 ---
 
+## v0.2 Architecture Evolution: 4-Agent Workflow & Grok Integration
+
+`v0.1.0` shipped the local single-agent Skill and Blender/Python execution kit above. In `v0.2` (active development), the pipeline is evolving into a **4-agent workflow** anchored on a single immutable [`asset_spec.json`](./examples/asset_spec.example.json) ([JSON Schema](./schemas/asset_spec.schema.json)) as the source of truth:
+
+```mermaid
+flowchart LR
+    C["2D Concept Art"] --> A1["1. Breakdown Agent"]
+    A1 -- "Writes once" --> S[("Immutable asset_spec.json")]
+    S -- "Read-only" --> A2["2. Texture Agent<br/>prepare_freestylized_textures.py"]
+    S -- "Read-only" --> A3["3. Script Agent<br/>blender_pbr_fbx_kit.py"]
+    A2 --> A3
+    A3 --> A4["4. Executor / QC Agent<br/>verify_fbx_qc.py"]
+    S -- "Read-only" --> A4
+    A4 -- "QC Fail (retry ≤ max_retries)" --> A3
+    A4 -- "QC Pass (missing_textures=0)" --> OUT["Game-Ready FBX Asset"]
+```
+
+| Agent | Responsibility | `asset_spec.json` Access | Repo Modules & Artifacts |
+| :--- | :--- | :--- | :--- |
+| **1. Breakdown Agent** | Inspects 2D concept art, establishes metric proportions, modular parts, material keys, and QC targets. | **Write (once)** | [`examples/asset_spec.example.json`](./examples/asset_spec.example.json), [`schemas/asset_spec.schema.json`](./schemas/asset_spec.schema.json) |
+| **2. Texture Agent** | Builds shared external 2K PBR or Bakin 4-channel RGBA mask texture sets from the palette. | **Read-only** | [`scripts/prepare_freestylized_textures.py`](./scripts/prepare_freestylized_textures.py), [`examples/sample_palette.json`](./examples/sample_palette.json) |
+| **3. Script Agent** | Generates procedural hard-surface `bpy` build scripts, world-metric box UVs, FBX exports, and Bakin `.def` files. | **Read-only** | [`scripts/blender_pbr_fbx_kit.py`](./scripts/blender_pbr_fbx_kit.py), [`resources/bakin_shader/`](./resources/bakin_shader/) |
+| **4. Executor / QC Agent** | Runs Blender headless export, verifies `missing_textures == 0` in a blank scene, renders studio QC shots, and routes defects back to the Script Agent. | **Read-only** | [`scripts/verify_fbx_qc.py`](./scripts/verify_fbx_qc.py) |
+
+### How Grok Powers v0.2
+
+- **Grok Bot**: Orchestrates the 4-agent workflow, managing stage handoffs and retry loops around the immutable `asset_spec.json` contract.
+- **Grok Build**: Accelerates rapid iteration on `bpy` procedural modeling primitives, engine export helpers, and automated QC verification rules.
+- **Grok API**: Drives vision-assisted 2D concept breakdown into schema-validated `asset_spec.json` files, automated 2D-vs-3D QC critiques, and reproducible batch asset generation.
+
+All architecture notes, iteration logs, and reproducible workflows are documented publicly at [@AwenAINotes](https://x.com/AwenAINotes) for fellow indie game developers.
+
+### Roadmap
+
+- [x] **v0.1.0** — Local 100% offline hard-surface pipeline (`prepare_freestylized_textures.py`, `blender_pbr_fbx_kit.py`, `verify_fbx_qc.py`, Bakin `.def` & custom `.cg` shader, 2D-vs-3D showcase verification)
+- [x] **v0.2-alpha** — 4-agent workflow architecture, immutable [`asset_spec.example.json`](./examples/asset_spec.example.json), and [`asset_spec.schema.json`](./schemas/asset_spec.schema.json) contract
+- [ ] **v0.2** — Schema-validated runners for Breakdown, Texture, Script, and Executor/QC agents
+- [ ] **v0.2** — Grok Bot orchestration & Grok API integration for automated breakdown and closed-loop QC feedback
+- [ ] **v0.2** — End-to-end reproducible sample asset walkthrough & open workflow notes for indie game devs
+
+---
+
 ## Supported Engines
 
 | Target Mode | Engines | Texture Format | Extras |
@@ -83,7 +125,10 @@ stylized-2d-to-3d-fbx/
 ├── README_CN.md                              # Simplified Chinese documentation
 ├── requirements.txt                          # System Python dependencies (Pillow, NumPy)
 ├── examples/
-│   └── sample_palette.json                   # Production-tested stylized village color palette
+│   ├── sample_palette.json                   # Production-tested stylized village color palette
+│   └── asset_spec.example.json               # Immutable 4-agent asset_spec.json example
+├── schemas/
+│   └── asset_spec.schema.json                # JSON Schema contract for asset_spec.json
 ├── scripts/
 │   ├── prepare_freestylized_textures.py      # Shared PBR / Bakin 4-ch Mask texture generator
 │   ├── blender_pbr_fbx_kit.py                # Blender 4.2 modeling, UV, FBX & Bakin .def kit
@@ -93,8 +138,8 @@ stylized-2d-to-3d-fbx/
 │   └── modeling_and_qc_pitfalls.md           # Hard-won modeling, UV, Bakin .def & QC pitfalls
 ├── resources/
 │   └── bakin_shader/
-│       ├── Awen_stylized_pbr.cg          # Custom RPG Developer Bakin stylized PBR shader
-│       └── Awen_stylized_pbr.txt         # Multilingual shader parameter labels (EN/JA/ZH)
+│       ├── Awen_stylized_pbr.cg              # Custom RPG Developer Bakin stylized PBR shader
+│       └── Awen_stylized_pbr.txt             # Multilingual shader parameter labels (EN/JA/ZH)
 └── assets/                                   # Showcase comparison renders
 ```
 
