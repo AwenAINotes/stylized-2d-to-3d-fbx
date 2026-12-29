@@ -37,6 +37,13 @@ All 3D results below were generated **100% locally** via procedural hard-surface
 
 ---
 
+## Coverage
+
+- **[Gogashare](https://gogashare.com/en/news/stylized-2d-to-3d-fbx-local-skill-20261226/)** tested texture generation, FBX export, and re-import: a wooden crate exported at `22,764 bytes` with `0` missing textures.
+- **[GameSlash](https://gameslash.app/en/item/build-a-3d-house-from-2d-art-in-blender-and-check-the-fbx-for-missing-textures-5bf6cdf1)** verified the missing-texture check in Blender 4.3.2 (`0` missing with textures in place, `1` after moving one away).
+
+---
+
 ## Why This Pipeline Exists
 
 Common open-source image-to-3D models (e.g., Hunyuan3D / TripoSR) struggle with hard-surface game architecture and structured props: they produce melted topology, noisy baked atlases, and consume cloud GPU credits.
