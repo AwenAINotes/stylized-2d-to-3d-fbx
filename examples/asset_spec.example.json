@@ -1,0 +1,158 @@
+{
+  "$schema": "../schemas/asset_spec.schema.json",
+  "schema_version": "0.2.0",
+  "immutable": true,
+  "asset_meta": {
+    "asset_id": "bld_village_house_01",
+    "display_name": "Stylized Wooden Tiled Cottage",
+    "category": "architecture",
+    "source_concept": "inputs/concepts/bld_village_house_01.png",
+    "target": "bakin",
+    "style_preset": "stylized_east_asian_village_pbr"
+  },
+  "breakdown": {
+    "dimensions_m": {
+      "width_x": 6.4,
+      "depth_y": 5.2,
+      "height_z": 4.8
+    },
+    "origin_rule": "bottom_center",
+    "blender_axes": {
+      "up": "Z",
+      "forward": "-Y"
+    },
+    "parts": [
+      {
+        "part_id": "roof_tiles_main",
+        "role": "roof",
+        "palette_key": "Clay_Tile",
+        "primitives": ["add_stepped_tile_row", "add_box"],
+        "uv_tile_m": 1.0,
+        "uv_rot90": false,
+        "symmetry_x": true,
+        "notes": "Layered gable roof with stepped cylindrical clay tiles and ridge beam."
+      },
+      {
+        "part_id": "timber_structure",
+        "role": "structure",
+        "palette_key": "Wood_Dark",
+        "primitives": ["add_pole", "add_box"],
+        "uv_tile_m": 1.2,
+        "uv_rot90": false,
+        "symmetry_x": true,
+        "notes": "Corner columns, eave brackets, and horizontal tie beams (use uv_rot90=true on horizontal beams)."
+      },
+      {
+        "part_id": "wall_plaster",
+        "role": "wall",
+        "palette_key": "Plaster_Warm",
+        "primitives": ["add_box"],
+        "uv_tile_m": 1.4,
+        "uv_rot90": false,
+        "symmetry_x": true,
+        "notes": "Warm whitewashed plaster infill panels recessed inside timber framing."
+      },
+      {
+        "part_id": "wall_wainscot",
+        "role": "wall",
+        "palette_key": "Wood_Planks_V",
+        "primitives": ["add_box"],
+        "uv_tile_m": 1.1,
+        "uv_rot90": false,
+        "symmetry_x": true,
+        "notes": "Lower vertical timber plank wainscoting along exterior perimeter."
+      },
+      {
+        "part_id": "stone_plinth",
+        "role": "base",
+        "palette_key": "Stone_Mossy",
+        "primitives": ["add_box"],
+        "uv_tile_m": 1.0,
+        "uv_rot90": false,
+        "symmetry_x": false,
+        "notes": "Stepped stone foundation plinth raised 0.45m above ground."
+      },
+      {
+        "part_id": "lattice_window_01",
+        "role": "prop_attached",
+        "palette_key": "Window_Paper",
+        "primitives": ["add_box"],
+        "uv_tile_m": 0.8,
+        "uv_rot90": false,
+        "symmetry_x": false,
+        "notes": "Warm paper window backing framed by Wood_Dark lattice mullions."
+      }
+    ]
+  },
+  "texture": {
+    "prep_script": "scripts/prepare_freestylized_textures.py",
+    "packs_dir": "./freestylized_packs",
+    "palette_ref": "examples/sample_palette.json",
+    "out_dir": "./output/textures",
+    "uv_workflow": "world_metric_box_uv",
+    "default_tile_m": 1.2,
+    "target": "bakin",
+    "bakin_options": {
+      "bakin_res": 1024,
+      "bakin_lift": 0.62,
+      "generate_window_paper": true
+    },
+    "material_keys": [
+      "Clay_Tile",
+      "Wood_Dark",
+      "Plaster_Warm",
+      "Wood_Planks_V",
+      "Stone_Mossy",
+      "Window_Paper"
+    ]
+  },
+  "script": {
+    "kit_module": "scripts/blender_pbr_fbx_kit.py",
+    "blender_min_version": "4.2",
+    "build_script": "output/scripts/build_bld_village_house_01.py",
+    "export_dir": "./output",
+    "output_fbx": "bld_village_house_01.fbx",
+    "fbx_export_options": {
+      "use_selection": true,
+      "global_scale": 1.0,
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "mesh_smooth_type": "FACE",
+      "use_tspace": true,
+      "path_mode": "RELATIVE",
+      "embed_textures": false
+    },
+    "bakin_def": {
+      "enabled": true,
+      "shader_guid": "a8f4e29c71b34d659e20c4f81b73d5a1",
+      "shader_file": "resources/bakin_shader/Awen_stylized_pbr.cg"
+    }
+  },
+  "qc": {
+    "verifier_script": "scripts/verify_fbx_qc.py",
+    "out_dir": "./qc_renders",
+    "report_file": "./qc_renders/qc_report.json",
+    "render_options": {
+      "samples": 48,
+      "res": 640,
+      "cam_override_deg": [22, -35]
+    },
+    "max_retries": 3,
+    "on_failure_target": "script_agent",
+    "checks": {
+      "require_missing_textures_zero": true,
+      "require_blank_scene_reimport": true,
+      "require_2d_vs_3d_stitch": true,
+      "max_polys": 12000,
+      "dimension_tolerance_pct": 10,
+      "expected_material_keys": [
+        "Clay_Tile",
+        "Wood_Dark",
+        "Plaster_Warm",
+        "Wood_Planks_V",
+        "Stone_Mossy",
+        "Window_Paper"
+      ]
+    }
+  }
+}
