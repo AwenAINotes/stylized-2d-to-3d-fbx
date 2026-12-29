@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AwenAINotes/stylized-2d-to-3d-fbx/schemas/asset_spec.schema.json",
+  "title": "Stylized 2D-to-3D FBX Asset Specification",
+  "description": "Immutable single source of truth shared across the 4-agent workflow (Breakdown, Texture, Script, and Executor/QC).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "immutable",
+    "asset_meta",
+    "breakdown",
+    "texture",
+    "script",
+    "qc"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "immutable": {
+      "type": "boolean",
+      "const": true,
+      "description": "Produced once by the Breakdown Agent; downstream Texture, Script, and Executor/QC agents treat this document as read-only."
+    },
+    "asset_meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset_id",
+        "display_name",
+        "category",
+        "source_concept",
+        "target",
+        "style_preset"
+      ],
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "enum": ["architecture", "prop_outdoor", "furniture", "prop_interior", "fence", "environment"]
+        },
+        "source_concept": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "enum": ["standard", "bakin"]
+        },
+        "style_preset": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "breakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dimensions_m", "origin_rule", "blender_axes", "parts"],
+      "properties": {
+        "dimensions_m": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width_x", "depth_y", "height_z"],
+          "properties": {
+            "width_x": { "type": "number", "exclusiveMinimum": 0 },
+            "depth_y": { "type": "number", "exclusiveMinimum": 0 },
+            "height_z": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "origin_rule": {
+          "type": "string",
+          "enum": ["bottom_center", "world_origin", "center"]
+        },
+        "blender_axes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["up", "forward"],
+          "properties": {
+            "up": { "type": "string", "enum": ["Z", "Y"] },
+            "forward": { "type": "string", "enum": ["-Y", "Y", "-Z", "Z"] }
+          }
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "part_id",
+              "role",
+              "palette_key",
+              "primitives",
+              "uv_tile_m",
+              "uv_rot90",
+              "symmetry_x"
+            ],
+            "properties": {
+              "part_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+$"
+              },
+              "role": {
+                "type": "string",
+                "enum": ["roof", "structure", "wall", "base", "trim", "prop_attached", "body", "detail"]
+              },
+              "palette_key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "primitives": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "add_box",
+                    "add_pole",
+                    "add_tube_along_curve",
+                    "add_lathe_pot",
+                    "add_stepped_tile_row",
+                    "custom_bmesh"
+                  ]
+                }
+              },
+              "uv_tile_m": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "uv_rot90": {
+                "type": "boolean"
+              },
+              "symmetry_x": {
+                "type": "boolean"
+              },
+              "notes": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "texture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prep_script",
+        "packs_dir",
+        "palette_ref",
+        "out_dir",
+        "uv_workflow",
+        "default_tile_m",
+        "target",
+        "material_keys"
+      ],
+      "properties": {
+        "prep_script": { "type": "string", "minLength": 1 },
+        "packs_dir": { "type": "string", "minLength": 1 },
+        "palette_ref": { "type": "string", "minLength": 1 },
+        "out_dir": { "type": "string", "minLength": 1 },
+        "uv_workflow": {
+          "type": "string",
+          "enum": ["world_metric_box_uv"]
+        },
+        "default_tile_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "target": {
+          "type": "string",
+          "enum": ["standard", "bakin"]
+        },
+        "bakin_options": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "bakin_res": { "type": "integer", "enum": [512, 1024, 2048] },
+            "bakin_lift": { "type": "number", "minimum": 0.2, "maximum": 1.2 },
+            "generate_window_paper": { "type": "boolean" }
+          }
+        },
+        "material_keys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "script": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kit_module",
+        "blender_min_version",
+        "build_script",
+        "export_dir",
+        "output_fbx",
+        "fbx_export_options"
+      ],
+      "properties": {
+        "kit_module": { "type": "string", "minLength": 1 },
+        "blender_min_version": { "type": "string", "minLength": 1 },
+        "build_script": { "type": "string", "minLength": 1 },
+        "export_dir": { "type": "string", "minLength": 1 },
+        "output_fbx": {
+          "type": "string",
+          "pattern": "\\.fbx$"
+        },
+        "fbx_export_options": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "use_selection",
+            "global_scale",
+            "axis_forward",
+            "axis_up",
+            "mesh_smooth_type",
+            "use_tspace",
+            "path_mode",
+            "embed_textures"
+          ],
+          "properties": {
+            "use_selection": { "type": "boolean" },
+            "global_scale": { "type": "number", "exclusiveMinimum": 0 },
+            "axis_forward": { "type": "string", "enum": ["-Z", "Z", "-Y", "Y"] },
+            "axis_up": { "type": "string", "enum": ["Y", "Z"] },
+            "mesh_smooth_type": { "type": "string", "enum": ["FACE", "EDGE", "OFF"] },
+            "use_tspace": { "type": "boolean" },
+            "path_mode": { "type": "string", "enum": ["RELATIVE"] },
+            "embed_textures": { "type": "boolean", "const": false }
+          }
+        },
+        "bakin_def": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "shader_guid": { "type": "string", "pattern": "^[0-9a-fA-F]{32}$" },
+            "shader_file": { "type": "string" }
+          }
+        }
+      }
+    },
+    "qc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verifier_script",
+        "out_dir",
+        "report_file",
+        "render_options",
+        "max_retries",
+        "on_failure_target",
+        "checks"
+      ],
+      "properties": {
+        "verifier_script": { "type": "string", "minLength": 1 },
+        "out_dir": { "type": "string", "minLength": 1 },
+        "report_file": { "type": "string", "minLength": 1 },
+        "render_options": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["samples", "res"],
+          "properties": {
+            "samples": { "type": "integer", "minimum": 8, "maximum": 512 },
+            "res": { "type": "integer", "minimum": 256, "maximum": 2048 },
+            "cam_override_deg": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "number" }
+            }
+          }
+        },
+        "max_retries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "on_failure_target": {
+          "type": "string",
+          "enum": ["script_agent", "texture_agent", "breakdown_agent"]
+        },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "require_missing_textures_zero",
+            "require_blank_scene_reimport",
+            "require_2d_vs_3d_stitch",
+            "expected_material_keys"
+          ],
+          "properties": {
+            "require_missing_textures_zero": { "type": "boolean", "const": true },
+            "require_blank_scene_reimport": { "type": "boolean" },
+            "require_2d_vs_3d_stitch": { "type": "boolean" },
+            "max_polys": { "type": "integer", "minimum": 100 },
+            "dimension_tolerance_pct": { "type": "number", "minimum": 0, "maximum": 50 },
+            "expected_material_keys": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
